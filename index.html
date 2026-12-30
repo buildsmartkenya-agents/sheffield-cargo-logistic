@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freight &amp; Clearing Cost Calculator — Sheffield Cargo Logistic</title>
+<meta name="description" content="Instant KES estimate for sea/air freight + Mombasa clearing. WhatsApp to confirm.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #f8fafc; line-height: 1.6; padding: 12px; min-height: 100vh; }
+  .card { max-width: 480px; margin: 0 auto; background: #1e293b; border-radius: 16px; border: 1px solid #334155; padding: 20px; box-shadow: 0 4px 24px rgba(0,0,0,0.3); }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+  .logo { font-size: 18px; font-weight: 800; color: #38bdf8; letter-spacing: -0.5px; }
+  .tag { background: #0284c7; color: white; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  h2 { font-size: 20px; margin-bottom: 14px; color: #f8fafc; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .field input, .field select { width: 100%; padding: 10px 12px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #f8fafc; font-size: 15px; }
+  .field input:focus, .field select:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,0.2); }
+  .btn { width: 100%; padding: 14px; background: #16a34a; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; transition: background 0.15s; }
+  .btn:active { background: #15803d; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn.whatsapp { background: #25d366; margin-top: 12px; }
+  .btn.whatsapp:active { background: #1db954; }
+  .result { margin-top: 16px; padding: 14px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; display: none; }
+  .result.show { display: block; animation: slideIn 0.3s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .result-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #334155; font-size: 14px; }
+  .result-row:last-child { border-bottom: none; }
+  .total { font-size: 18px; font-weight: 800; color: #38bdf8; border-top: 2px solid #475569; padding-top: 8px; margin-top: 8px; }
+  .hint { font-size: 12px; color: #64748b; margin-top: 4px; }
+  .print-btn { margin-top: 10px; padding: 10px; background: #334155; color: #f8fafc; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; width: 100%; transition: background 0.15s; }
+  .print-btn:hover { background: #475569; }
+  .whatsapp-text { font-size: 12px; color: #94a3b8; margin-top: 8px; text-align: center; }
+  .currency-toggle { display: flex; gap: 8px; margin-bottom: 16px; padding: 8px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; }
+  .currency-toggle button { flex: 1; padding: 8px; background: #1e293b; border: 1px solid #334155; border-radius: 6px; color: #94a3b8; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .currency-toggle button.active { background: #38bdf8; border-color: #38bdf8; color: #0f172a; }
+  .usd-field { display: none; }
+  .usd-field.show { display: block; }
+  .price-badge { background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.3); color: #38bdf8; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; text-align: center; margin-bottom: 16px; display: block; }
+  @media (max-width: 480px) { body { padding: 8px; } .card { padding: 16px; border-radius: 12px; } .btn { padding: 16px; font-size: 17px; } }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <div class="logo">SHEFFIELD CARGO LOGISTIC</div>
+    <div class="tag">INSTANT QUOTE</div>
+  </div>
+
+  <div class="price-badge">KES 25,000 — Freight & Clearing Cost Calculator Package</div>
+
+  <h2 id="calc-title">Freight &amp; Clearing Cost Calculator</h2>
+  <p id="calc-subtitle" class="hint" style="margin-bottom: 16px;">Instant KES estimate for sea/air freight + Mombasa clearing. WhatsApp to confirm.</p>
+
+  <!-- Currency Toggle -->
+  <div class="currency-toggle">
+    <button id="currency-kes" class="active" onclick="setCurrency('KES')">KES</button>
+    <button id="currency-usd" onclick="setCurrency('USD')">USD</button>
+  </div>
+
+  <div id="calc-fields">
+    <!-- Fields injected by JS from CONFIG -->
+  </div>
+
+  <!-- USD input field (shown when USD selected) -->
+  <div class="field usd-field" id="usd-field">
+    <label>USD to KES Rate</label>
+    <input type="number" id="usd-rate" placeholder="e.g. 135" min="100" max="200" step="0.1" value="135">
+    <div class="hint">Current market rate. Adjust as needed.</div>
+  </div>
+
+  <button class="btn" id="calc-btn">Calculate Quote</button>
+  <button class="btn whatsapp" id="wa-btn" style="display:none;">WhatsApp This Quote</button>
+  <button class="print-btn" id="print-btn" style="display:none;">Print / Save PDF</button>
+  <div class="whatsapp-text" id="wa-text" style="display:none;">Tap WhatsApp to send your quote details to +254740692214</div>
+
+  <div class="result" id="result">
+    <!-- Result rows injected by JS -->
+  </div>
+</div>
+
+<script>
+const CONFIG = {
+  "title": "Freight & Clearing Cost Calculator",
+  "subtitle": "Instant KES estimate for sea/air freight + Mombasa clearing. WhatsApp to confirm.",
+  "currency": "KES",
+  "vatRate": 0.16,
+  "whatsappNumber": "+254740692214",
+  "fields": [
+    {
+      "key": "mode",
+      "label": "Shipping Mode",
+      "type": "select",
+      "options": [
+        "Sea LCL (Consolidated)",
+        "Sea FCL (20ft)",
+        "Sea FCL (40ft)",
+        "Air Cargo"
+      ],
+      "default": "Sea LCL (Consolidated)"
+    },
+    {
+      "key": "origin",
+      "label": "Origin Port",
+      "type": "select",
+      "options": [
+        "Shanghai/Ningbo (China)",
+        "Dubai/Jebel Ali (UAE)",
+        "Mumbai/Nhava Sheva (India)",
+        "Rotterdam (Netherlands)",
+        "Singapore"
+      ],
+      "default": "Shanghai/Ningbo (China)"
+    },
+    {
+      "key": "volumeCbm",
+      "label": "Volume (CBM)",
+      "type": "number",
+      "placeholder": "e.g. 10",
+      "min": 0.5,
+      "max": 100,
+      "step": 0.5
+    },
+    {
+      "key": "weightKg",
+      "label": "Weight (kg)",
+      "type": "number",
+      "placeholder": "e.g. 5000",
+      "min": 50,
+      "max": 28000
+    },
+    {
+      "key": "goodsType",
+      "label": "Goods Category",
+      "type": "select",
+      "options": [
+        "General Cargo",
+        "Machinery",
+        "Vehicles",
+        "Electronics",
+        "Textiles",
+        "Chemicals"
+      ],
+      "default": "General Cargo"
+    }
+  ],
+  "seaLclRatePerCbm": 45000,
+  "seaFcl20ftRate": 180000,
+  "seaFcl40ftRate": 280000,
+  "airRatePerKg": 180,
+  "clearingFeePercent": 0.025
+};
+let currentCurrency = 'KES';
+let usdRate = 135;
+
+document.getElementById('calc-title').textContent = CONFIG.title;
+document.getElementById('calc-subtitle').textContent = CONFIG.subtitle;
+
+const fieldsContainer = document.getElementById('calc-fields');
+CONFIG.fields.forEach(f => {
+  const div = document.createElement('div');
+  div.className = 'field';
+  div.innerHTML = '<label>' + escapeHtml(f.label) + '</label>';
+  if (f.type === 'select') {
+    const sel = document.createElement('select');
+    sel.name = f.key;
+    f.options.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; if (o === f.default) op.selected = true; sel.appendChild(op); });
+    div.appendChild(sel);
+  } else {
+    const inp = document.createElement('input');
+    inp.type = f.type; inp.name = f.key; inp.placeholder = f.placeholder || ''; inp.min = f.min; inp.max = f.max; inp.step = f.step || 'any';
+    div.appendChild(inp);
+  }
+  if (f.hint) div.innerHTML += '<div class="hint">' + escapeHtml(f.hint) + '</div>';
+  fieldsContainer.appendChild(div);
+});
+
+function setCurrency(currency) {
+  currentCurrency = currency;
+  document.getElementById('currency-kes').classList.toggle('active', currency === 'KES');
+  document.getElementById('currency-usd').classList.toggle('active', currency === 'USD');
+  document.getElementById('usd-field').classList.toggle('show', currency === 'USD');
+  if (document.getElementById('result').classList.contains('show')) calculate();
+}
+
+document.getElementById('usd-rate').addEventListener('input', (e) => {
+  usdRate = parseFloat(e.target.value) || 135;
+  if (document.getElementById('result').classList.contains('show')) calculate();
+});
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function formatCurrency(amount, currency) {
+  if (currency === 'USD') return '$' + (amount / usdRate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return 'KES ' + amount.toLocaleString();
+}
+
+document.getElementById('calc-btn').addEventListener('click', calculate);
+
+function calculate() {
+  const data = {};
+  CONFIG.fields.forEach(f => {
+    const el = document.querySelector('[name="' + f.key + '"]');
+    data[f.key] = el ? el.value : '';
+  });
+
+  let totals = {};
+  let resultHtml = '';
+
+  // Type-specific calculation logic
+  
+        let freight = 0;
+        if (data.mode === 'Sea LCL (Consolidated)') freight = Math.round(parseFloat(data.volumeCbm) * CONFIG.seaLclRatePerCbm);
+        else if (data.mode === 'Sea FCL (20ft)') freight = CONFIG.seaFcl20ftRate;
+        else if (data.mode === 'Sea FCL (40ft)') freight = CONFIG.seaFcl40ftRate;
+        else if (data.mode === 'Air Cargo') freight = Math.round(parseFloat(data.weightKg) * CONFIG.airRatePerKg);
+        const clearing = Math.round(freight * CONFIG.clearingFeePercent);
+        const vat = Math.round((freight + clearing) * CONFIG.vatRate);
+        const total = freight + clearing + vat;
+        totals = { freight, clearing, vat, total };
+        resultHtml = '<div class="result-row"><span>Freight</span><span>' + formatCurrency(freight, currentCurrency) + '</span></div>' +
+          '<div class="result-row"><span>Clearing (2.5%)</span><span>' + formatCurrency(clearing, currentCurrency) + '</span></div>' +
+          '<div class="result-row"><span>VAT (16%)</span><span>' + formatCurrency(vat, currentCurrency) + '</span></div>' +
+          '<div class="result-row total"><span>Total</span><span class="kes">' + formatCurrency(total, currentCurrency) + '</span></div>';
+
+  document.getElementById('result').innerHTML = resultHtml;
+  document.getElementById('result').classList.add('show');
+  document.getElementById('wa-btn').style.display = 'block';
+  document.getElementById('print-btn').style.display = 'block';
+  document.getElementById('wa-text').style.display = 'block';
+
+  const waMsg = CONFIG.waMessageTemplate(data, totals);
+  document.getElementById('wa-btn').onclick = () => {
+    location.href = 'https://wa.me/' + CONFIG.whatsappNumber + '?text=' + encodeURIComponent(waMsg);
+  };
+}
+
+document.getElementById('print-btn').addEventListener('click', () => { window.print(); });
+</script>
+</body>
+</html>
